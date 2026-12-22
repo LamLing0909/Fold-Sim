@@ -152,6 +152,14 @@ class FoldSimElement extends HTMLElement {
     return this.inspect();
   }
 
+  setProgress(p) {
+    const clamped = Math.max(0, Math.min(1, Number(p) || 0));
+    const maxA = this._spec?.edges?.reduce((m, e) => Math.max(m, Number(e.targetAngle ?? 90)), 90) ?? 90;
+    this._fold = clamped * maxA;
+    this._rebuild();
+    return this.inspect();
+  }
+
   setThickness(t) {
     if (!this._spec) return null;
     this._spec = { ...this._spec, thickness: Number(t) };
@@ -283,7 +291,7 @@ class FoldSimElement extends HTMLElement {
     const n = deck.length;
     const edges = (spec.edges && spec.edges.length)
       ? spec.edges
-      : deck.map((_, i) => ({ id: `e${i}`, from: i, to: (i + 1) % n, targetAngle: 90, rabbetWidth: t, miter: 'auto' }));
+      : deck.map((_, i) => ({ id: `e${i}`, from: i, to: (i + 1) % n, targetAngle: 90, rabbetWidth: 'auto', miter: 'auto' }));
     return { deck, edges, t, skinT, H };
   }
 
@@ -308,7 +316,10 @@ class FoldSimElement extends HTMLElement {
         id: e.id ?? `e${e.from}-${e.to}`,
         from: e.from, to: e.to, p0, p1, len, tx, ty, nx, ny,
         targetAngle: Number(e.targetAngle ?? 90),
-        rabbetWidth: Number(e.rabbetWidth ?? t),
+        rabbetSpec: e.rabbetWidth ?? 'auto',
+        rabbetWidth: (e.rabbetWidth == null || e.rabbetWidth === 'auto')
+          ? t * Math.tan((Math.max(0, Math.min(170, Number(e.targetAngle ?? 90))) * Math.PI) / 360)
+          : Number(e.rabbetWidth),
         miterSpec: e.miter ?? 'auto'
       };
     });
@@ -332,8 +343,10 @@ class FoldSimElement extends HTMLElement {
       e.ang0 = ang0;
       e.ang1 = ang1;
       if (e.miterSpec === 'auto') {
-        e.m0 = t * Math.tan(ang0 / 2);
-        e.m1 = t * Math.tan(ang1 / 2);
+        const s0 = prev ? Math.sin(Math.min(e.targetAngle, prev.targetAngle) * Math.PI / 180) : Math.sin(e.targetAngle * Math.PI / 180);
+        const s1 = next ? Math.sin(Math.min(e.targetAngle, next.targetAngle) * Math.PI / 180) : Math.sin(e.targetAngle * Math.PI / 180);
+        e.m0 = t * s0 * Math.tan(ang0 / 2);
+        e.m1 = t * s1 * Math.tan(ang1 / 2);
       } else if (typeof e.miterSpec === 'number') {
         e.m0 = e.miterSpec;
         e.m1 = e.miterSpec;
