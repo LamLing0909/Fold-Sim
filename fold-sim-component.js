@@ -212,8 +212,8 @@ class FoldSimElement extends HTMLElement {
    * Computes exact numerical collision metrics for current fold angle & spec.
    */
   inspect() {
-    if (!this._spec || !this._spec.deck || !this._spec.edges) {
-      return { ok: false, error: 'Missing deck or edges in spec' };
+    if (!this._spec || !Array.isArray(this._spec.deck) || this._spec.deck.length < 3) {
+      return { ok: false, error: 'Missing or invalid deck in spec (need at least 3 [x,y] points)' };
     }
     const { deck, edges, t, H } = this._normalizeSpec(this._spec);
     const geo = this._analyzeEdges(deck, edges, t);
