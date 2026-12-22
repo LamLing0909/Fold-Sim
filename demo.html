@@ -3,26 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>fold-sim Demo</title>
+  <title>fold-sim — 4-View Engineering Check</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="./fold-sim-component.js"></script>
   <style>
-    body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8fafc; color: #0f172a; }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-    button { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; font-weight: 600; }
+    body { margin: 0; padding: 14px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8fafc; color: #0f172a; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    button { padding: 6px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; font-weight: 600; font-size: 13px; }
+    button.primary { background: #0f4c81; color: #fff; border-color: #0f4c81; }
+    .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    @media (max-width: 720px) { .sheet { grid-template-columns: 1fr; } }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .card img { width: 100%; display: block; border-radius: 6px; border: 1px solid #e2e8f0; background: #f8fafc; }
     pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
   </style>
 </head>
 <body>
   <div class="bar">
-    <button id="play">Animate 0° → 90°</button>
-    <button id="audit">Run sweepAudit()</button>
-    <button id="snap">Capture Bottom PNG</button>
-    <input id="slider" type="range" min="0" max="90" value="90" style="width:180px;">
-    <span id="ang">90°</span>
+    <button id="flatBtn">0° 展開平面</button>
+    <button id="fold90Btn">90° 摺合</button>
+    <button id="playBtn">播放 0°→90°</button>
+    <button id="expBtn">分層展開外皮</button>
+    <button id="topBtn">正交 Top</button>
+    <button id="botBtn">正交 Bottom</button>
+    <button id="allBtn" class="primary">產生 4 視圖檢查表</button>
+    <button id="auditBtn">sweepAudit()</button>
+    <input id="slider" type="range" min="0" max="90" value="90" style="width:140px;">
+    <span id="ang" style="font-weight:700;font-size:13px;">90°</span>
   </div>
 
-  <fold-sim id="sim" fold="90" explode="0" camera="bottom" style="height:420px;">
+  <fold-sim id="sim" fold="90" explode="0" camera="bottom" style="height:360px;">
     <script type="application/json">
       {
         "name": "Boat Bow Example",
@@ -37,13 +48,13 @@
     </script>
   </fold-sim>
 
-  <div id="snapWrap" style="display:none;margin:12px 0;padding:10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <strong style="font-size:13px;">Captured Bottom PNG 預覽</strong>
-      <a id="snapDl" download="fold-sim-bottom.png" style="font-size:12px;font-weight:700;color:#0f4c81;text-decoration:underline;">下載 PNG</a>
-    </div>
-    <img id="snapImg" alt="Captured bottom view" style="max-width:100%;border-radius:6px;border:1px solid #e2e8f0;display:block;">
+  <div id="sheet" class="sheet" style="display:none;">
+    <div class="card"><div class="card-head"><span>1. 展開平面（0° 正交 Top）</span><a id="dlFlat" download="flat-0deg.png">下載</a></div><img id="imgFlat" alt="Flat 0deg"></div>
+    <div class="card"><div class="card-head"><span>2. 摺合 B 面（90° 正交 Bottom）</span><a id="dlBot" download="bottom-90deg.png">下載</a></div><img id="imgBot" alt="Bottom 90deg"></div>
+    <div class="card"><div class="card-head"><span>3. 摺合 A 面（90° 正交 Top）</span><a id="dlTop" download="top-90deg.png">下載</a></div><img id="imgTop" alt="Top 90deg"></div>
+    <div class="card"><div class="card-head"><span>4. 外皮分層斜視（90° Exploded）</span><a id="dlIso" download="exploded-iso.png">下載</a></div><img id="imgIso" alt="Exploded iso"></div>
   </div>
+
   <pre id="out">Waiting for inspect()...</pre>
 
   <script>
@@ -51,34 +62,35 @@
     const out = document.getElementById('out');
     const slider = document.getElementById('slider');
     const ang = document.getElementById('ang');
+    let exploded = false;
 
-    sim.addEventListener('collision-report', (e) => {
-      out.textContent = JSON.stringify(e.detail, null, 2);
-    });
-    // Render initial inspection once inline JSON is parsed
     function refreshOut() {
       if (typeof sim._tryLoadInlineSpec === 'function' && !sim.spec) sim._tryLoadInlineSpec();
       out.textContent = JSON.stringify(sim.inspect(), null, 2);
     }
+    sim.addEventListener('collision-report', (e) => { out.textContent = JSON.stringify(e.detail, null, 2); });
+    slider.addEventListener('input', () => { ang.textContent = slider.value + '°'; sim.setFold(Number(slider.value)); });
+    document.getElementById('flatBtn').addEventListener('click', () => { slider.value = 0; ang.textContent = '0°'; sim.setFold(0); sim.setCamera('top'); });
+    document.getElementById('fold90Btn').addEventListener('click', () => { slider.value = 90; ang.textContent = '90°'; sim.setFold(90); });
+    document.getElementById('playBtn').addEventListener('click', () => sim.animate(0, 90, 1200));
+    document.getElementById('expBtn').addEventListener('click', (e) => {
+      exploded = !exploded;
+      sim.setExplode(exploded ? 2.6 : 0);
+      e.target.classList.toggle('primary', exploded);
+    });
+    document.getElementById('topBtn').addEventListener('click', () => sim.setCamera('top'));
+    document.getElementById('botBtn').addEventListener('click', () => sim.setCamera('bottom'));
+    document.getElementById('auditBtn').addEventListener('click', () => { out.textContent = JSON.stringify(sim.sweepAudit(10), null, 2); });
+    document.getElementById('allBtn').addEventListener('click', () => {
+      const views = sim.captureAll();
+      document.getElementById('sheet').style.display = 'grid';
+      document.getElementById('imgFlat').src = views.flat0; document.getElementById('dlFlat').href = views.flat0;
+      document.getElementById('imgBot').src = views.bottom90; document.getElementById('dlBot').href = views.bottom90;
+      document.getElementById('imgTop').src = views.top90; document.getElementById('dlTop').href = views.top90;
+      document.getElementById('imgIso').src = views.explodedIso; document.getElementById('dlIso').href = views.explodedIso;
+    });
     refreshOut();
     window.addEventListener('DOMContentLoaded', refreshOut);
-    slider.addEventListener('input', () => {
-      ang.textContent = slider.value + '°';
-      sim.setFold(Number(slider.value));
-    });
-    document.getElementById('play').addEventListener('click', () => sim.animate(0, 90, 1200));
-    document.getElementById('audit').addEventListener('click', () => {
-      out.textContent = JSON.stringify(sim.sweepAudit(10), null, 2);
-    });
-    document.getElementById('snap').addEventListener('click', () => {
-      const url = sim.capture(90, 'bottom');
-      out.textContent = 'Captured PNG dataURL length: ' + (url ? url.length : 0);
-      if (url) {
-        document.getElementById('snapWrap').style.display = 'block';
-        document.getElementById('snapImg').src = url;
-        document.getElementById('snapDl').href = url;
-      }
-    });
   </script>
 </body>
 </html>

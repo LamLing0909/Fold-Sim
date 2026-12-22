@@ -237,10 +237,25 @@ class FoldSimElement extends HTMLElement {
    */
   capture(angleDeg, cam) {
     if (angleDeg != null) this._fold = Number(angleDeg);
-    if (cam) this.setCamera(cam);
     this._rebuild();
+    if (cam) this.setCamera(cam);
     this._render();
     return this._renderer ? this._renderer.domElement.toDataURL('image/png') : null;
+  }
+
+  captureAll() {
+    const saved = { fold: this._fold, explode: this._explode, yaw: this._yaw, pitch: this._pitch, dist: this._dist, ortho: this._orthoMode, target: { ...this._target } };
+    const flat0 = this.capture(0, 'top');
+    const bottom90 = this.capture(90, 'bottom');
+    const top90 = this.capture(90, 'top');
+    this._explode = 2.6;
+    const explodedIso = this.capture(90, 'bottom-iso');
+    // Restore state
+    this._fold = saved.fold; this._explode = saved.explode;
+    this._yaw = saved.yaw; this._pitch = saved.pitch; this._dist = saved.dist;
+    this._orthoMode = saved.ortho; this._target = saved.target;
+    this._rebuild(); this._render();
+    return { flat0, bottom90, top90, explodedIso };
   }
 
   /**
@@ -579,7 +594,14 @@ class FoldSimElement extends HTMLElement {
 
   _applyCameraPreset(p) {
     const t = this._spec ? Number(this._spec.thickness ?? 3.0) : 3.0;
-    this._target = { x: 0, y: 0, z: -t * 0.5 };
+    if (this._group && this._group.children.length > 0 && typeof THREE !== 'undefined') {
+      const box = new THREE.Box3().setFromObject(this._group);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      this._target = { x: center.x, y: center.y, z: center.z };
+    } else {
+      this._target = { x: 0, y: 0, z: -t * 0.5 };
+    }
     if (p === 'top') {
       this._orthoMode = true;
       this._yaw = 0;
