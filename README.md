@@ -57,3 +57,7 @@ git remote add origin https://github.com/<your-user>/<your-repo>.git
 git branch -M main
 git push -u origin main
 ```
+
+## License
+
+Non-Commercial, No-Claude License — see [LICENSE](./LICENSE). Commercial use or any use involving Anthropic / Claude requires prior written permission from M.N Ling (`lamling0909@gmail.com`).
