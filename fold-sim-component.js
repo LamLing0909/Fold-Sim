@@ -47,6 +47,7 @@ class FoldSimElement extends HTMLElement {
     this._dist = 95;
     this._target = { x: 0, y: 0, z: -2 };
     this._dragMode = 'rotate';
+    this._orthoMode = false;
     this._ptrs = new Map();
     this._lastPinchDist = null;
     this._lastPinchMid = null;
@@ -438,7 +439,9 @@ class FoldSimElement extends HTMLElement {
     this._stage.appendChild(this._renderer.domElement);
 
     this._scene = new THREE.Scene();
-    this._camera = new THREE.PerspectiveCamera(38, 1, 0.5, 500);
+    this._perspCam = new THREE.PerspectiveCamera(38, 1, 0.5, 500);
+    this._orthoCam = new THREE.OrthographicCamera(-40, 40, 40, -40, 0.5, 500);
+    this._camera = this._perspCam;
     this._scene.add(new THREE.AmbientLight(0xffffff, 0.78));
     const d1 = new THREE.DirectionalLight(0xffffff, 0.55);
     d1.position.set(40, 60, 70);
@@ -578,18 +581,22 @@ class FoldSimElement extends HTMLElement {
     const t = this._spec ? Number(this._spec.thickness ?? 3.0) : 3.0;
     this._target = { x: 0, y: 0, z: -t * 0.5 };
     if (p === 'top') {
+      this._orthoMode = true;
       this._yaw = 0;
-      this._pitch = 1.52;
-      this._dist = 95;
+      this._pitch = Math.PI / 2;
+      this._dist = 100;
     } else if (p === 'bottom') {
+      this._orthoMode = true;
       this._yaw = 0;
-      this._pitch = -1.52;
-      this._dist = 95;
+      this._pitch = -Math.PI / 2;
+      this._dist = 100;
     } else if (p === 'bottom-iso') {
+      this._orthoMode = false;
       this._yaw = -0.65;
       this._pitch = -0.65;
       this._dist = 92;
     } else {
+      this._orthoMode = false;
       this._yaw = -0.65;
       this._pitch = 0.58;
       this._dist = 95;
@@ -600,9 +607,28 @@ class FoldSimElement extends HTMLElement {
     if (!this._renderer) return;
     const w = this.clientWidth || 400;
     const h = this.clientHeight || 360;
+    const aspect = w / h;
     this._renderer.setSize(w, h, false);
-    this._camera.aspect = w / h;
-    this._camera.updateProjectionMatrix();
+
+    const isPole = Math.abs(Math.abs(this._pitch) - Math.PI / 2) < 0.02;
+    if (this._orthoMode) {
+      this._camera = this._orthoCam;
+      // Fit bounding box tightly with margin — zero perspective distortion
+      const box = new THREE.Box3().setFromObject(this._group);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const span = Math.max(size.x / Math.max(aspect, 0.2), size.y, 40) * 0.62 * (this._dist / 100);
+      this._orthoCam.left = -span * aspect;
+      this._orthoCam.right = span * aspect;
+      this._orthoCam.top = span;
+      this._orthoCam.bottom = -span;
+      this._orthoCam.updateProjectionMatrix();
+    } else {
+      this._camera = this._perspCam;
+      this._perspCam.aspect = aspect;
+      this._perspCam.updateProjectionMatrix();
+    }
+
     const cp = Math.cos(this._pitch), sp = Math.sin(this._pitch);
     const cy = Math.cos(this._yaw), sy = Math.sin(this._yaw);
     this._camera.position.set(
@@ -610,7 +636,11 @@ class FoldSimElement extends HTMLElement {
       this._target.y - this._dist * cp * cy,
       this._target.z + this._dist * sp
     );
-    this._camera.up.set(0, 0, 1);
+    if (isPole) {
+      this._camera.up.set(0, 1, 0);
+    } else {
+      this._camera.up.set(0, 0, 1);
+    }
     this._camera.lookAt(this._target.x, this._target.y, this._target.z);
     this._renderer.render(this._scene, this._camera);
   }
@@ -675,6 +705,7 @@ class FoldSimElement extends HTMLElement {
         const dx = e.clientX - this._lx, dy = e.clientY - this._ly;
         if (this._dragMode === 'pan' || e.shiftKey || e.buttons === 2) this._pan(dx, dy);
         else {
+          this._orthoMode = false;
           this._yaw -= dx * 0.01;
           this._pitch = Math.max(-1.45, Math.min(1.45, this._pitch + dy * 0.01));
         }
