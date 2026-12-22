@@ -531,8 +531,8 @@ class FoldSimElement extends HTMLElement {
     // Layer 2: Inner deck core + B-paper
     const coreGeo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.2, t - skinT), bevelEnabled: false });
     coreGeo.translate(0, 0, -t);
-    this._group.add(new THREE.Mesh(coreGeo, new THREE.MeshLambertMaterial({ color: 0x7dd3fc })));
-    this._group.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo, 20), new THREE.LineBasicMaterial({ color: 0x0369a1 })));
+    this._group.add(new THREE.Mesh(coreGeo, new THREE.MeshLambertMaterial({ color: 0xfcd34d })));
+    this._group.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo, 20), new THREE.LineBasicMaterial({ color: 0xb45309 })));
 
     // Walls
     for (const e of analyzed) {
