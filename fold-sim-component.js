@@ -245,7 +245,8 @@ class FoldSimElement extends HTMLElement {
 
   captureAll() {
     const saved = { fold: this._fold, explode: this._explode, yaw: this._yaw, pitch: this._pitch, dist: this._dist, ortho: this._orthoMode, target: { ...this._target } };
-    const flat0 = this.capture(0, 'top');
+    const flatTop0 = this.capture(0, 'top');
+    const flatBottom0 = this.capture(0, 'bottom');
     const bottom90 = this.capture(90, 'bottom');
     const top90 = this.capture(90, 'top');
     this._explode = 2.6;
@@ -255,7 +256,7 @@ class FoldSimElement extends HTMLElement {
     this._yaw = saved.yaw; this._pitch = saved.pitch; this._dist = saved.dist;
     this._orthoMode = saved.ortho; this._target = saved.target;
     this._rebuild(); this._render();
-    return { flat0, bottom90, top90, explodedIso };
+    return { flatTop0, flatBottom0, flat0: flatTop0, bottom90, top90, explodedIso };
   }
 
   /**
