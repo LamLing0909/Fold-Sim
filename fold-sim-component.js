@@ -525,13 +525,13 @@ class FoldSimElement extends HTMLElement {
     // Layer 1: Pure outer skin A (deck)
     const skinGeo = new THREE.ExtrudeGeometry(shape, { depth: skinT, bevelEnabled: false });
     skinGeo.translate(0, 0, exp);
-    this._group.add(new THREE.Mesh(skinGeo, new THREE.MeshLambertMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.92 })));
+    this._group.add(new THREE.Mesh(skinGeo, new THREE.MeshLambertMaterial({ color: 0xfef9c3 })));
     this._group.add(new THREE.LineSegments(new THREE.EdgesGeometry(skinGeo, 20), new THREE.LineBasicMaterial({ color: 0xca8a04 })));
 
     // Layer 2: Inner deck core + B-paper
     const coreGeo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.2, t - skinT), bevelEnabled: false });
     coreGeo.translate(0, 0, -t);
-    this._group.add(new THREE.Mesh(coreGeo, new THREE.MeshLambertMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.95 })));
+    this._group.add(new THREE.Mesh(coreGeo, new THREE.MeshLambertMaterial({ color: 0x7dd3fc })));
     this._group.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo, 20), new THREE.LineBasicMaterial({ color: 0x0369a1 })));
 
     // Walls
@@ -554,13 +554,13 @@ class FoldSimElement extends HTMLElement {
         this._group.add(this._makeHex([
           P(p0, 0, 0, -exp - skinT), P(p1, 0, 0, -exp - skinT), P(p1, 0, rab, -exp - skinT), P(p0, 0, rab, -exp - skinT),
           P(p0, 0, 0, -exp),         P(p1, 0, 0, -exp),         P(p1, 0, rab, -exp),         P(p0, 0, rab, -exp)
-        ], 0x2563eb, 0.94, 0x1d4ed8));
+        ], 0x2563eb, 1.0, 0x1d4ed8));
       }
       // Outer skin over wall face
       this._group.add(this._makeHex([
         P(p0, 0, rab, -exp - skinT), P(p1, 0, rab, -exp - skinT), P(p1, 0, H, -exp - skinT), P(p0, 0, H, -exp - skinT),
         P(p0, 0, rab, -exp),         P(p1, 0, rab, -exp),         P(p1, 0, H, -exp),         P(p0, 0, H, -exp)
-      ], 0xfef9c3, 0.92, 0xca8a04));
+      ], 0xfef9c3, 1.0, 0xca8a04));
 
       // Inner wall core + B-paper
       const deckCol = this._deckWallOverlap(t, H, rab, Math.min(this._fold, e.targetAngle));
@@ -569,7 +569,22 @@ class FoldSimElement extends HTMLElement {
       this._group.add(this._makeHex([
         P(p0, 0, rab, skinT),    P(p1, 0, rab, skinT),    P(p1, 0, H, skinT),    P(p0, 0, H, skinT),
         P(p0, e.m0, rab, t),     P(p1, -e.m1, rab, t),    P(p1, -e.m1, H, t),    P(p0, e.m0, H, t)
-      ], cCol, 0.96, cEdge));
+      ], cCol, 1.0, cEdge));
+
+      // Shade B-side miter bevel faces in purple so cut zones are unmistakable on B-side
+      const addBevel = (pts4) => {
+        const pos = new Float32Array([...pts4[0],...pts4[1],...pts4[2], ...pts4[0],...pts4[2],...pts4[3]]);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.computeVertexNormals();
+        this._group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x7c3aed, side: THREE.DoubleSide })));
+      };
+      if (e.m0 > 0.05) {
+        addBevel([P(p0, 0, rab, skinT), P(p0, 0, H, skinT), P(p0, e.m0, H, t), P(p0, e.m0, rab, t)]);
+      }
+      if (e.m1 > 0.05) {
+        addBevel([P(p1, 0, rab, skinT), P(p1, 0, H, skinT), P(p1, -e.m1, H, t), P(p1, -e.m1, rab, t)]);
+      }
 
       // Highlight real collision slab in bright red
       if (deckCol > 0.01) {
