@@ -1,0 +1,22 @@
+{
+  "name": "fold-sim-web-component",
+  "version": "1.0.0",
+  "description": "Reusable <fold-sim> Web Component for 3D cardboard rabbet-joint folding, skin/core layer separation, and Agent-observable collision audits from JSON specs.",
+  "main": "fold-sim-component.js",
+  "files": [
+    "fold-sim-component.js",
+    "demo.html",
+    "README.md"
+  ],
+  "keywords": [
+    "web-component",
+    "papercraft",
+    "cardboard",
+    "rabbet-joint",
+    "3d",
+    "threejs",
+    "collision-detection",
+    "agent"
+  ],
+  "license": "MIT"
+}
