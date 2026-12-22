@@ -43,8 +43,8 @@ class FoldSimElement extends HTMLElement {
     this._fold = 90;
     this._explode = 0;
     this._yaw = -0.65;
-    this._pitch = -0.6;
-    this._dist = 70;
+    this._pitch = -0.65;
+    this._dist = 95;
     this._target = { x: 0, y: 0, z: -2 };
     this._dragMode = 'rotate';
     this._ptrs = new Map();
@@ -575,9 +575,25 @@ class FoldSimElement extends HTMLElement {
   }
 
   _applyCameraPreset(p) {
-    if (p === 'top') { this._yaw = 0; this._pitch = 1.25; this._dist = 75; }
-    else if (p === 'bottom') { this._yaw = -0.65; this._pitch = -0.62; this._dist = 70; }
-    else { this._yaw = -0.65; this._pitch = 0.55; this._dist = 72; }
+    const t = this._spec ? Number(this._spec.thickness ?? 3.0) : 3.0;
+    this._target = { x: 0, y: 0, z: -t * 0.5 };
+    if (p === 'top') {
+      this._yaw = 0;
+      this._pitch = 1.52;
+      this._dist = 95;
+    } else if (p === 'bottom') {
+      this._yaw = 0;
+      this._pitch = -1.52;
+      this._dist = 95;
+    } else if (p === 'bottom-iso') {
+      this._yaw = -0.65;
+      this._pitch = -0.65;
+      this._dist = 92;
+    } else {
+      this._yaw = -0.65;
+      this._pitch = 0.58;
+      this._dist = 95;
+    }
   }
 
   _render() {
