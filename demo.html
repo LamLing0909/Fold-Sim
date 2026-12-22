@@ -37,6 +37,13 @@
     </script>
   </fold-sim>
 
+  <div id="snapWrap" style="display:none;margin:12px 0;padding:10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:13px;">Captured Bottom PNG 預覽</strong>
+      <a id="snapDl" download="fold-sim-bottom.png" style="font-size:12px;font-weight:700;color:#0f4c81;text-decoration:underline;">下載 PNG</a>
+    </div>
+    <img id="snapImg" alt="Captured bottom view" style="max-width:100%;border-radius:6px;border:1px solid #e2e8f0;display:block;">
+  </div>
   <pre id="out">Waiting for inspect()...</pre>
 
   <script>
@@ -66,6 +73,11 @@
     document.getElementById('snap').addEventListener('click', () => {
       const url = sim.capture(90, 'bottom');
       out.textContent = 'Captured PNG dataURL length: ' + (url ? url.length : 0);
+      if (url) {
+        document.getElementById('snapWrap').style.display = 'block';
+        document.getElementById('snapImg').src = url;
+        document.getElementById('snapDl').href = url;
+      }
     });
   </script>
 </body>
