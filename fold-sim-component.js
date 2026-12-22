@@ -106,26 +106,60 @@ class FoldSimElement extends HTMLElement {
     this._stage = this.shadowRoot.getElementById('stage');
     this._badge = this.shadowRoot.getElementById('badge');
 
-    // Read inline JSON if provided
-    const jsonEl = this.querySelector('script[type="application/json"]');
-    if (jsonEl && !this._spec) {
-      try { this._spec = JSON.parse(jsonEl.textContent); } catch (e) { console.error('[fold-sim] Invalid JSON:', e); }
-    }
-    if (this.hasAttribute('spec') && !this._spec) {
-      try { this._spec = JSON.parse(this.getAttribute('spec')); } catch (e) { console.error('[fold-sim] Invalid spec attr:', e); }
-    }
     if (this.hasAttribute('fold')) this._fold = parseFloat(this.getAttribute('fold')) || 0;
     if (this.hasAttribute('explode')) this._explode = parseFloat(this.getAttribute('explode')) || 0;
     if (this.hasAttribute('camera')) this._applyCameraPreset(this.getAttribute('camera'));
 
     this._initThree();
     this._bindEvents();
-    if (this._spec) this._rebuild();
+    this._tryLoadInlineSpec();
+
+    // Custom element connectedCallback() can fire before child <script type="application/json"> finishes parsing
+    if (!this._spec) {
+      queueMicrotask(() => { if (!this._spec) this._tryLoadInlineSpec(); });
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => { if (!this._spec) this._tryLoadInlineSpec(); }, { once: true });
+      }
+      this._mo = new MutationObserver(() => {
+        if (!this._spec && this._tryLoadInlineSpec()) {
+          this._mo.disconnect();
+        }
+      });
+      this._mo.observe(this, { childList: true, subtree: true });
+    }
+  }
+
+  _tryLoadInlineSpec() {
+    const jsonEl = this.querySelector('script[type="application/json"]');
+    if (jsonEl && jsonEl.textContent.trim()) {
+      try {
+        this._spec = JSON.parse(jsonEl.textContent);
+        this._rebuild();
+        return true;
+      } catch (e) {
+        console.error('[fold-sim] Invalid inline JSON:', e);
+      }
+    }
+    if (this.hasAttribute('spec') && !this._spec) {
+      try {
+        this._spec = JSON.parse(this.getAttribute('spec'));
+        this._rebuild();
+        return true;
+      } catch (e) {
+        console.error('[fold-sim] Invalid spec attr:', e);
+      }
+    }
+    if (this._spec) {
+      this._rebuild();
+      return true;
+    }
+    return false;
   }
 
   disconnectedCallback() {
     if (this._animId) cancelAnimationFrame(this._animId);
     if (this._ro) this._ro.disconnect();
+    if (this._mo) this._mo.disconnect();
     if (this._renderer) this._renderer.dispose();
   }
 
