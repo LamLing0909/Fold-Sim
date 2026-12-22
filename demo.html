@@ -48,6 +48,10 @@
     sim.addEventListener('collision-report', (e) => {
       out.textContent = JSON.stringify(e.detail, null, 2);
     });
+    // Render initial inspection immediately (connectedCallback fires before listener attaches)
+    if (typeof sim.inspect === 'function') {
+      out.textContent = JSON.stringify(sim.inspect(), null, 2);
+    }
     slider.addEventListener('input', () => {
       ang.textContent = slider.value + '°';
       sim.setFold(Number(slider.value));
